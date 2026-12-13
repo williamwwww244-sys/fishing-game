@@ -717,20 +717,106 @@ function draw() {
     ctx.strokeStyle = '#2b2118'; ctx.lineWidth = 2; ctx.strokeRect(291, WATER_Y - 48, 14, 16);
   }
 
-  // The angler and a rod that bends with line tension.
+  // The angler: a chibi (Q-version) anime fisherman — big head, small
+  // body, straw fishing hat, hugging his rod. Pose and face follow the
+  // game mode; the rod bends with line tension.
   const ax = 245, ay = WATER_Y - 6;
-  ctx.fillStyle = '#2b3a4a'; ctx.fillRect(ax - 9, ay - 42, 8, 42); ctx.fillRect(ax + 3, ay - 42, 8, 42);
-  ctx.fillStyle = '#e8763a'; ctx.beginPath(); ctx.roundRect(ax - 15, ay - 78, 32, 40, 8); ctx.fill();
-  ctx.fillStyle = '#f2c79b'; ctx.beginPath(); ctx.arc(ax + 2, ay - 90, 13, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#2e7d46';
-  ctx.beginPath(); ctx.ellipse(ax + 2, ay - 100, 20, 6, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillRect(ax - 9, ay - 110, 22, 11);
-  ctx.strokeStyle = '#f2c79b'; ctx.lineWidth = 7;
-  ctx.beginPath(); ctx.moveTo(ax + 12, ay - 68); ctx.lineTo(ax + 34, ay - 56); ctx.stroke();
   const bend = S.mode === 'reeling' ? Math.min(46, S.tension * 0.5) : S.mode === 'casting' ? 12 : 4;
-  const tipX = ax + 88, tipY = ay - 118 + bend;
+  let lean = Math.sin(t * 2) * 0.02, bobY = Math.sin(t * 2.4) * 1.6, jumpY = 0;
+  if (S.mode === 'casting') { lean = 0.24 * Math.sin(Math.min(1, S.castT || 0) * Math.PI); bobY = 0; }
+  else if (S.mode === 'bite') { lean = -0.13; bobY = -3; }
+  else if (S.mode === 'reeling') { lean = -0.12 - S.tension * 0.0012; bobY = Math.sin(t * 10) * 1.2; }
+  else if (S.mode === 'caught') { jumpY = -Math.abs(Math.sin(t * 7)) * 13; bobY = 0; }
+  else if (S.mode === 'escaped') { lean = 0.1; bobY = 2; }
+  // Rod tip in world space (local tip rotated by lean, lifted by bob/jump).
+  const ltx = 92, lty = -122 + bend;
+  const cosL = Math.cos(lean), sinL = Math.sin(lean);
+  const tipX = ax + ltx * cosL - lty * sinL, tipY = ay + bobY + jumpY + ltx * sinL + lty * cosL;
+
+  ctx.save();
+  ctx.translate(ax, ay + bobY + jumpY);
+  ctx.rotate(lean);
+  // Short legs and boots.
+  ctx.fillStyle = '#3b5bdb';
+  ctx.beginPath(); ctx.roundRect(-13, -26, 10, 20, 4); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(3, -26, 10, 20, 4); ctx.fill();
+  ctx.fillStyle = '#5d3d22';
+  ctx.beginPath(); ctx.roundRect(-15, -8, 13, 8, 3); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(2, -8, 13, 8, 3); ctx.fill();
+  // Round little body: cream shirt + teal fishing vest.
+  ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.roundRect(-19, -58, 38, 36, 12); ctx.fill();
+  ctx.fillStyle = '#1f9d8f'; ctx.beginPath(); ctx.roundRect(-19, -58, 38, 30, 12); ctx.fill();
+  ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.roundRect(-5, -58, 10, 30, 4); ctx.fill();
+  ctx.fillStyle = '#15776c'; ctx.fillRect(-17, -40, 9, 8); ctx.fillRect(8, -40, 9, 8);
+  ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(0, -50, 2.6, 0, Math.PI * 2); ctx.fill();
+  // Arms hugging the rod forward.
+  ctx.strokeStyle = '#1f9d8f'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-14, -50); ctx.lineTo(16, -42); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(14, -52); ctx.lineTo(30, -46); ctx.stroke();
+  ctx.fillStyle = '#ffd9b8';
+  ctx.beginPath(); ctx.arc(18, -42, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(32, -46, 5, 0, Math.PI * 2); ctx.fill();
+  // Rod from the hands, bending with tension.
   ctx.strokeStyle = '#4a3220'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(ax + 30, ay - 58); ctx.quadraticCurveTo(ax + 66, ay - 104 + bend * 0.4, tipX, tipY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(26, -46); ctx.quadraticCurveTo(66, -108 + bend * 0.4, ltx, lty); ctx.stroke();
+  ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(34, -44, 4, 0, Math.PI * 2); ctx.fill();
+  // Big chibi head.
+  const hx = 0, hy = -84, hr = 27;
+  ctx.fillStyle = '#ffd9b8'; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill();
+  // Orange hair: fringe + side tufts under the hat.
+  ctx.fillStyle = '#ff8c42';
+  ctx.beginPath(); ctx.arc(hx, hy - 6, hr, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(hx - hr + 3, hy + 6, 6, 12, 0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(hx + hr - 3, hy + 6, 6, 12, -0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(hx - 16, hy - 18); ctx.lineTo(hx - 8, hy - 8); ctx.lineTo(hx - 2, hy - 17);
+  ctx.lineTo(hx + 5, hy - 8); ctx.lineTo(hx + 12, hy - 17); ctx.lineTo(hx + 17, hy - 9);
+  ctx.lineTo(hx + 18, hy - 20); ctx.closePath(); ctx.fill();
+  // Straw fishing hat.
+  ctx.fillStyle = '#f2c14e';
+  ctx.beginPath(); ctx.ellipse(hx, hy - 19, 34, 8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(hx - 17, hy - 34, 34, 17, 8); ctx.fill();
+  ctx.fillStyle = '#e8763a'; ctx.fillRect(hx - 17, hy - 22, 34, 5);
+  ctx.fillStyle = '#2e7d9e'; ctx.beginPath(); ctx.arc(hx + 12, hy - 26, 3.4, 0, Math.PI * 2); ctx.fill();
+  // Face: big anime eyes, blush, mode-driven mouth.
+  const eyeY = hy + 1, wide = S.mode === 'bite';
+  for (const s of [-1, 1]) {
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(hx + s * 10, eyeY, wide ? 6 : 5.4, wide ? 8 : 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#26324a'; ctx.beginPath(); ctx.ellipse(hx + s * 10.6, eyeY + 0.6, 3.4, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx + s * 11.8, eyeY - 1.8, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#26324a'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(hx + s * 10, eyeY - 1, 5.6, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,120,140,.55)';
+  ctx.beginPath(); ctx.ellipse(hx - 17, hy + 9, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(hx + 17, hy + 9, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#8a4b2a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  if (S.mode === 'caught') { // open happy mouth
+    ctx.fillStyle = '#8a4b2a'; ctx.beginPath(); ctx.arc(hx, hy + 9, 5, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = '#ff8fa3'; ctx.beginPath(); ctx.arc(hx, hy + 11.5, 2.6, 0, Math.PI); ctx.fill();
+  } else if (S.mode === 'reeling') { // effort grit
+    ctx.beginPath(); ctx.moveTo(hx - 5, hy + 11); ctx.lineTo(hx + 5, hy + 11); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx - 8, hy - 8); ctx.lineTo(hx - 3, hy - 5.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx + 8, hy - 8); ctx.lineTo(hx + 3, hy - 5.4); ctx.stroke();
+    if (S.phase === 'struggle') { ctx.fillStyle = '#7fd4ff'; ctx.beginPath(); ctx.ellipse(hx + 24, hy - 12 + Math.sin(t * 12) * 2, 2.4, 3.6, 0.3, 0, Math.PI * 2); ctx.fill(); }
+  } else if (S.mode === 'bite') { // surprised O
+    ctx.fillStyle = '#8a4b2a'; ctx.beginPath(); ctx.arc(hx, hy + 10, 3.2, 0, Math.PI * 2); ctx.fill();
+  } else if (S.mode === 'escaped') { // droop
+    ctx.beginPath(); ctx.arc(hx, hy + 15, 4.6, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  } else { // gentle smile
+    ctx.beginPath(); ctx.arc(hx, hy + 7, 5, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+  }
+  ctx.restore();
+  if (S.mode === 'caught') { // celebration sparkles
+    ctx.fillStyle = '#ffd166';
+    for (let i = 0; i < 5; i++) {
+      const sx = ax - 34 + i * 18, sy = ay - 128 + Math.sin(t * 9 + i * 1.7) * 6;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 6); ctx.lineTo(sx + 2, sy - 2); ctx.lineTo(sx + 6, sy); ctx.lineTo(sx + 2, sy + 2);
+      ctx.lineTo(sx, sy + 6); ctx.lineTo(sx - 2, sy + 2); ctx.lineTo(sx - 6, sy); ctx.lineTo(sx - 2, sy - 2);
+      ctx.closePath(); ctx.fill();
+    }
+  }
 
   // Line, bobber, hooked fish.
   const inWater = ['casting', 'waiting', 'bite', 'reeling'].includes(S.mode);
